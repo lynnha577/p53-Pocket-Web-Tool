@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title> p53 pocket browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style> 
+    :root {
+      color-scheme: light;
+      --paper: #ffffff;
+      --ink: #16222b;
+      --ink-soft: #5a6b77;
+      --line: #d8e0e6;
+      --wash: #f2f6f8;
+      --deep: #17323f;
+      --amber: #8a5a00;
+      --amber-soft: #f0dcb4;
+      --rose: #9c3540;
+    }
+
+    body { color: var(--ink); background: var(--paper); margin: 0; }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
+
+    #q {
+      display: block; width: 100%; max-width: 460px;
+      font-size: 1.2rem; padding: 14px 16px;
+      border: 2px solid var(--deep); border-radius: 4px;
+      margin: 4px 0 26px;
+    }
+    #q:focus { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+    .scroll { overflow-x: auto; }
+    td { font-variant-numeric: tabular-nums; }
+    tbody tr { cursor: pointer; }
+
+    #ruler { display: block; width: 100%; height: auto; }
+    #ruler circle { cursor: pointer; }
+    #ruler { display: block; width: 100%; height: auto; margin: 10px 0 18px; }
+
+    .track { background: var(--wash); height: 18px; width: 120px; }    
+    .fill  { height: 100%; }
+    table  { border-collapse: collapse; width: 100%; margin: 20px auto; }    
+    th, td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th     { cursor: pointer; font-weight: 500; color: var(--ink-soft); border-bottom: 2px solid var(--deep); }
+    tbody tr:hover td { background: var(--wash); }
+
+    .mut-head { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+                border-bottom: 3px solid var(--ink); padding-bottom: 8px; margin-bottom: 18px; }
+    .mut-head h2 { font-size: 2.4rem; line-height: 1; margin: 0; }
+    .mut-head .sub { color: var(--ink-soft); padding-bottom: 4px; }
+    .tags { display: flex; gap: 7px; flex-wrap: wrap; margin-left: auto; padding-bottom: 4px; }
+    .tag { font-size: .8rem; padding: 3px 10px; border-radius: 999px;
+           border: 1px solid var(--line); color: var(--ink-soft); }
+    .tag.pocket { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+    .tag.dna { border-color: var(--rose); color: var(--rose); }
+    .tag.bench { background: var(--deep); border-color: var(--deep); color: #fff; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+             gap: 1px; background: var(--line); border: 1px solid var(--line); margin-bottom: 26px; }
+    .stat { background: var(--paper); padding: 14px 16px; }
+    .stat .label { font-size: .82rem; color: var(--ink-soft); margin: 0 0 3px; }
+    .stat .value { font-size: 1.5rem; line-height: 1.1; margin: 0; }
+    .stat .value.none { font-size: 1rem; color: var(--ink-soft); padding-top: .4em; }
+    
+    .panel { margin-bottom: 28px; }
+    .panel h3 { margin: 0 0 10px; }
+    .bars { display: grid; grid-template-columns: minmax(130px, auto) 1fr minmax(80px, auto);
+            gap: 7px 12px; align-items: center; }
+    .bars .name { font-size: .9rem; }
+    .bars .num { font-size: .88rem; text-align: right; color: var(--ink-soft);
+                 font-variant-numeric: tabular-nums; }
+    .note { color: var(--ink-soft); font-size: .88rem; margin: 10px 0 0; max-width: 72ch; }
+    .cmp td.better { color: var(--amber); font-weight: 600; }
+    .searchbox { position: relative; max-width: 460px; }
+    #sug { position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+           background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+           box-shadow: 0 10px 28px rgba(10,25,33,.18); max-height: 60vh; overflow: auto; display: none; }
+    #sug[data-open="1"] { display: block; }
+    #sug button { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left;
+                  background: none; border: 0; border-bottom: 1px solid var(--line);
+                  padding: 9px 14px; font: inherit; color: var(--ink); cursor: pointer; }
+    #sug button:last-child { border-bottom: 0; }
+    #sug button:hover, #sug button[aria-selected="true"] { background: var(--wash); }
+    #sug b { min-width: 4.4em; }
+    #sug span { color: var(--ink-soft); font-size: .85rem; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible, tr:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+    
+    footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 20px 0 40px;
+             color: var(--ink-soft); font-size: .85rem; }
+    footer p { margin: 0 0 8px; max-width: 78ch; }
+
+    
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1> Which p53 mutations open a druggable pocket?</h1>
+  <p> Search 56 common mutations in the p53 DNA binding domain</p>
+
+  <svg id="ruler" viewBox="0 0 1000 150" role="img"
+       aria-label="Each mark is one mutation, placed at its position in p53; height shows how many patients carry it"></svg>
+  <div class="searchbox">
+    <input id="q" type="text" placeholder="Try Y220C, 220, or ovarian" autocomplete="off"
+           role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list"
+           aria-label="Search mutations">
+    <div id="sug" role="listbox" aria-label="Matching mutations"></div>
+  </div>
+  <div id="result"></div>
+
+  <h2>All 56 mutations</h2>
+
+  <div class="scroll">
+    <table id="all">
+      <thead>
+        <tr>
+          <th data-key="mutation">Mutation</th>
+          <th data-key="cases">Patients / year</th>
+          <th data-key="ddg">&Delta;&Delta;G</th>
+          <th data-key="volume">Pocket volume</th>
+          <th data-key="dsd">DoGSite drug score</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script id="data" type="application/json">
+    [
+  {
+    "mutation": "R175H",
+    "pos": 175,
+    "patients": 150,
+    "ddg": 12.32,
+    "sd": 0.233,
+    "effect": "very strong destabilization",
+    "pocket": "Y",
+    "volume": 38.45,
+    "pd4": null,
+    "pd55": 0.36,
+    "dsd": 0.57,
+    "dss": 0.08,
+    "dna": "N",
+    "cancers": {
+      "Colon Cancer": 32,
+      "Breast Cancer": 21,
+      "Ovarian Cancer": 15,
+      "Head and Neck Cancer": 12,
+      "Stomach Cancer": 12,
+      "Uterine Endometrial Cancer": 12,
+      "Esophageal Cancers": 10,
+      "Low Grade Glioma": 8,
+      "GBM": 8,
+      "Lung Squamous": 4,
+      "Pancreatic Adenocarcinoma": 4,
+      "Bladder Cancer": 4,
+      "Lung Adenocarcinoma": 3,
+      "Prostate Cancer": 2,
+      "Skin Cancer": 1,
+      "Liver Cancer": 1,
+      "Sarcoma": 1
+    }
+  },
+  {
+    "mutation": "R273C",
+    "pos": 273,
+    "patients": 125,
+    "ddg": 1.36,
+    "sd": 0.051,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "R248Q",
+    "pos": 248,
+    "patients": 120,
+    "ddg": 0.12,
+    "sd": 0.045,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "R273H",
+    "pos": 273,
+    "patients": 101,
+    "ddg": -0.1,
+    "sd": 0.011,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "R248W",
+    "pos": 248,
+    "patients": 89,
+    "ddg": 0.28,
+    "sd": 0.29,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "R282W",
+    "pos": 282,
+    "patients": 85,
+    "ddg": 6.84,
+    "sd": 1.629,
+    "effect": "very strong destabilization",
+    "pocket": "Y",
+    "volume": 15.55,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Colon Cancer": 20,
+      "Head and Neck Cancer": 11,
+      "Low Grade Glioma": 7,
+      "Stomach Cancer": 7,
+      "Uterine Endometrial Cancer": 6,
+      "Lung Squamous": 5,
+      "GBM": 5,
+      "Esophageal Cancers": 5,
+      "Ovarian Cancer": 4,
+      "Breast Cancer": 4,
+      "Bladder Cancer": 3,
+      "Lung Adenocarcinoma": 2,
+      "Pancreatic Adenocarcinoma": 2,
+      "Prostate Cancer": 2,
+      "Kidney Cancer": 1,
+      "Cervical Cancer": 1
+    }
+  },
+  {
+    "mutation": "Y220C",
+    "pos": 220,
+    "patients": 65,
+    "ddg": 3.67,
+    "sd": 0.004,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 104.98,
+    "pd4": 0.93,
+    "pd55": 0.66,
+    "dsd": 0.79,
+    "dss": 0.39,
+    "dna": "N",
+    "cancers": {
+      "Low Grade Glioma": 10,
+      "Ovarian Cancer": 9,
+      "Head and Neck Cancer": 7,
+      "Breast Cancer": 7,
+      "GBM": 5,
+      "Uterine Endometrial Cancer": 5,
+      "Stomach Cancer": 4,
+      "Esophageal Cancers": 4,
+      "Lung Squamous": 3,
+      "Lung Adenocarcinoma": 3,
+      "Pancreatic Adenocarcinoma": 2,
+      "Liver Cancer": 2,
+      "Colon Cancer": 1,
+      "Skin Cancer": 1,
+      "Kidney Cancer": 1,
+      "Bladder Cancer": 1
+    }
+  },
+  {
+    "mutation": "G245S",
+    "pos": 245,
+    "patients": 41,
+    "ddg": 2.26,
+    "sd": 0,
+    "effect": "moderate destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "H179R",
+    "pos": 179,
+    "patients": 39,
+    "ddg": 7.85,
+    "sd": 0.035,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "V157F",
+    "pos": 157,
+    "patients": 30,
+    "ddg": 4.89,
+    "sd": 0.009,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 36.94,
+    "pd4": null,
+    "pd55": 0.86,
+    "dsd": 0.54,
+    "dss": 0.12,
+    "dna": "N",
+    "cancers": {
+      "Lung Squamous": 12,
+      "Head and Neck Cancer": 5,
+      "Ovarian Cancer": 3,
+      "Lung Adenocarcinoma": 3,
+      "Liver Cancer": 3,
+      "Breast Cancer": 1,
+      "Colon Cancer": 1,
+      "Esophageal Cancers": 1,
+      "Prostate Cancer": 1
+    }
+  },
+  {
+    "mutation": "H193R",
+    "pos": 193,
+    "patients": 29,
+    "ddg": 1.7,
+    "sd": 0.237,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "R273L",
+    "pos": 273,
+    "patients": 27,
+    "ddg": -0.25,
+    "sd": 0.012,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "Y163C",
+    "pos": 163,
+    "patients": 26,
+    "ddg": 2.23,
+    "sd": 0.338,
+    "effect": "moderate destabilization",
+    "pocket": "Y",
+    "volume": 85.75,
+    "pd4": 0.93,
+    "pd55": 0.41,
+    "dsd": 0.83,
+    "dss": 0.28,
+    "dna": "N",
+    "cancers": {
+      "Ovarian Cancer": 6,
+      "Lung Squamous": 6,
+      "Head and Neck Cancer": 5,
+      "Breast Cancer": 3,
+      "Low Grade Glioma": 2,
+      "Lung Adenocarcinoma": 2,
+      "Colon Cancer": 1,
+      "Esophageal Cancers": 1
+    }
+  },
+  {
+    "mutation": "R249S",
+    "pos": 249,
+    "patients": 26,
+    "ddg": 3.42,
+    "sd": 0.616,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C176F",
+    "pos": 176,
+    "patients": 25,
+    "ddg": 16.65,
+    "sd": 0.893,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "M237I",
+    "pos": 237,
+    "patients": 25,
+    "ddg": 4.15,
+    "sd": 0.764,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "E285K",
+    "pos": 285,
+    "patients": 24,
+    "ddg": -0.47,
+    "sd": 0.051,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "S241F",
+    "pos": 241,
+    "patients": 24,
+    "ddg": -1.01,
+    "sd": 0.367,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "R158L",
+    "pos": 158,
+    "patients": 23,
+    "ddg": 1.48,
+    "sd": 0.563,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "I195T",
+    "pos": 195,
+    "patients": 22,
+    "ddg": 3.08,
+    "sd": 0.001,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 123.55,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Ovarian Cancer": 9,
+      "Breast Cancer": 5,
+      "Colon Cancer": 2,
+      "Uterine Endometrial Cancer": 2,
+      "Head and Neck Cancer": 1,
+      "Low Grade Glioma": 1,
+      "GBM": 1,
+      "Stomach Cancer": 1
+    }
+  },
+  {
+    "mutation": "Y234C",
+    "pos": 234,
+    "patients": 21,
+    "ddg": 3.52,
+    "sd": 0,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 91.8,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Lung Squamous": 7,
+      "Ovarian Cancer": 3,
+      "Head and Neck Cancer": 2,
+      "Breast Cancer": 2,
+      "GBM": 2,
+      "Other Cancers": 2,
+      "Low Grade Glioma": 1,
+      "Uterine Endometrial Cancer": 1,
+      "Kidney Cancer": 1
+    }
+  },
+  {
+    "mutation": "Y205C",
+    "pos": 205,
+    "patients": 20,
+    "ddg": 4.54,
+    "sd": 0.013,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 48.82,
+    "pd4": null,
+    "pd55": 0.78,
+    "dsd": 0.89,
+    "dss": 0.33,
+    "dna": "N",
+    "cancers": {
+      "Uterine Endometrial Cancer": 4,
+      "Lung Adenocarcinoma": 4,
+      "Colon Cancer": 2,
+      "Liver Cancer": 2,
+      "Ovarian Cancer": 1,
+      "Head and Neck Cancer": 1,
+      "Breast Cancer": 1,
+      "Lung Squamous": 1,
+      "GBM": 1,
+      "Stomach Cancer": 1,
+      "Esophageal Cancers": 1,
+      "Kidney Cancer": 1
+    }
+  },
+  {
+    "mutation": "V272M",
+    "pos": 272,
+    "patients": 20,
+    "ddg": 3.37,
+    "sd": 1.886,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C176Y",
+    "pos": 176,
+    "patients": 19,
+    "ddg": 19.26,
+    "sd": 3.589,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "G245D",
+    "pos": 245,
+    "patients": 19,
+    "ddg": 6.12,
+    "sd": 0.164,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "R280T",
+    "pos": 280,
+    "patients": 19,
+    "ddg": 1.18,
+    "sd": 0.044,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "C275Y",
+    "pos": 275,
+    "patients": 18,
+    "ddg": 0.6,
+    "sd": 0.127,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "K132N",
+    "pos": 132,
+    "patients": 18,
+    "ddg": 3.1,
+    "sd": 0.906,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "H214R",
+    "pos": 214,
+    "patients": 17,
+    "ddg": 1.93,
+    "sd": 2.504,
+    "effect": "mild destabilization",
+    "pocket": "Y",
+    "volume": 44.06,
+    "pd4": null,
+    "pd55": 0.25,
+    "dsd": 0.6,
+    "dss": 0,
+    "dna": "N",
+    "cancers": {
+      "Lung Squamous": 4,
+      "Colon Cancer": 2,
+      "Low Grade Glioma": 2,
+      "Bladder Cancer": 2,
+      "Ovarian Cancer": 1,
+      "GBM": 1,
+      "Stomach Cancer": 1,
+      "Uterine Endometrial Cancer": 1,
+      "Lung Adenocarcinoma": 1,
+      "Pancreatic Adenocarcinoma": 1,
+      "Sarcoma": 1
+    }
+  },
+  {
+    "mutation": "G245V",
+    "pos": 245,
+    "patients": 17,
+    "ddg": 6.9,
+    "sd": 0.079,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "R158H",
+    "pos": 158,
+    "patients": 17,
+    "ddg": 4.77,
+    "sd": 0.467,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "Y236C",
+    "pos": 236,
+    "patients": 16,
+    "ddg": 4.57,
+    "sd": 0.01,
+    "effect": "strong destabilization",
+    "pocket": "Y",
+    "volume": 96.98,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Head and Neck Cancer": 4,
+      "Lung Squamous": 3,
+      "Low Grade Glioma": 3,
+      "Lung Adenocarcinoma": 2,
+      "Ovarian Cancer": 1,
+      "Colon Cancer": 1,
+      "Uterine Endometrial Cancer": 1,
+      "Bladder Cancer": 1
+    }
+  },
+  {
+    "mutation": "L194R",
+    "pos": 194,
+    "patients": 16,
+    "ddg": 7.48,
+    "sd": 1.809,
+    "effect": "very strong destabilization",
+    "pocket": "Y",
+    "volume": 54.65,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Breast Cancer": 4,
+      "Ovarian Cancer": 3,
+      "Lung Adenocarcinoma": 2,
+      "Head and Neck Cancer": 1,
+      "Colon Cancer": 1,
+      "Low Grade Glioma": 1,
+      "GBM": 1,
+      "Uterine Endometrial Cancer": 1,
+      "Liver Cancer": 1,
+      "Other Cancers": 1
+    }
+  },
+  {
+    "mutation": "E286K",
+    "pos": 286,
+    "patients": 16,
+    "ddg": 0.78,
+    "sd": 0.72,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "P151S",
+    "pos": 151,
+    "patients": 16,
+    "ddg": 3.29,
+    "sd": 0.03,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "R280K",
+    "pos": 280,
+    "patients": 16,
+    "ddg": -0.06,
+    "sd": 0.27,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  },
+  {
+    "mutation": "A159V",
+    "pos": 159,
+    "patients": 15,
+    "ddg": -0.7,
+    "sd": 0.413,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C238F",
+    "pos": 238,
+    "patients": 15,
+    "ddg": 27.29,
+    "sd": 0.452,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C238Y",
+    "pos": 238,
+    "patients": 15,
+    "ddg": 30.31,
+    "sd": 2.559,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "G266V",
+    "pos": 266,
+    "patients": 15,
+    "ddg": 12.78,
+    "sd": 0.194,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "H179Y",
+    "pos": 179,
+    "patients": 15,
+    "ddg": 10.23,
+    "sd": 0.213,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C141Y",
+    "pos": 141,
+    "patients": 14,
+    "ddg": 9.84,
+    "sd": 0.736,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "E271K",
+    "pos": 271,
+    "patients": 14,
+    "ddg": -0.03,
+    "sd": 0.15,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "P278S",
+    "pos": 278,
+    "patients": 14,
+    "ddg": 2.75,
+    "sd": 0.01,
+    "effect": "moderate destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "V216M",
+    "pos": 216,
+    "patients": 14,
+    "ddg": 4.75,
+    "sd": 1.507,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "H193Y",
+    "pos": 193,
+    "patients": 13,
+    "ddg": 6.35,
+    "sd": 1.027,
+    "effect": "very strong destabilization",
+    "pocket": "Y",
+    "volume": 120.1,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Ovarian Cancer": 3,
+      "Breast Cancer": 2,
+      "Uterine Endometrial Cancer": 2,
+      "Head and Neck Cancer": 1,
+      "Lung Squamous": 1,
+      "Stomach Cancer": 1,
+      "Kidney Cancer": 1,
+      "Bladder Cancer": 1,
+      "Other Cancers": 1
+    }
+  },
+  {
+    "mutation": "V173L",
+    "pos": 173,
+    "patients": 13,
+    "ddg": 0.97,
+    "sd": 0.396,
+    "effect": "unclear stabilization",
+    "pocket": "Y",
+    "volume": 117.5,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Breast Cancer": 2,
+      "Colon Cancer": 2,
+      "Low Grade Glioma": 2,
+      "Head and Neck Cancer": 1,
+      "Lung Squamous": 1,
+      "Stomach Cancer": 1,
+      "Uterine Endometrial Cancer": 1,
+      "Lung Adenocarcinoma": 1,
+      "Pancreatic Adenocarcinoma": 1,
+      "Other Cancers": 1
+    }
+  },
+  {
+    "mutation": "V173M",
+    "pos": 173,
+    "patients": 13,
+    "ddg": 2.55,
+    "sd": 0.73,
+    "effect": "moderate destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "A159P",
+    "pos": 159,
+    "patients": 12,
+    "ddg": 4.18,
+    "sd": 0.033,
+    "effect": "strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "G266R",
+    "pos": 266,
+    "patients": 12,
+    "ddg": 20.72,
+    "sd": 3.741,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "P250L",
+    "pos": 250,
+    "patients": 12,
+    "ddg": 1.51,
+    "sd": 0.031,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "R110L",
+    "pos": 110,
+    "patients": 12,
+    "ddg": 1.57,
+    "sd": 0.053,
+    "effect": "mild destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "H193L",
+    "pos": 193,
+    "patients": 11,
+    "ddg": -0.36,
+    "sd": 0.77,
+    "effect": "unclear stabilization",
+    "pocket": "Y",
+    "volume": 120.1,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N",
+    "cancers": {
+      "Head and Neck Cancer": 5,
+      "Breast Cancer": 2,
+      "Lung Squamous": 2,
+      "Low Grade Glioma": 1,
+      "Lung Adenocarcinoma": 1
+    }
+  },
+  {
+    "mutation": "C135Y",
+    "pos": 135,
+    "patients": 11,
+    "ddg": 5.78,
+    "sd": 0.065,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C242F",
+    "pos": 242,
+    "patients": 11,
+    "ddg": 26.5,
+    "sd": 0.782,
+    "effect": "very strong destabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "N"
+  },
+  {
+    "mutation": "C275F",
+    "pos": 275,
+    "patients": 11,
+    "ddg": 0.51,
+    "sd": 0.411,
+    "effect": "unclear stabilization",
+    "pocket": "N",
+    "volume": null,
+    "pd4": null,
+    "pd55": null,
+    "dsd": null,
+    "dss": null,
+    "dna": "Y"
+  }
+]
+  </script>
+
+  <script>
+    var DB = JSON.parse(document.getElementById("data").textContent);
+
+    var MISSING = ["", "N/A", "NA", "n/a", "-", "null"];
+    var NUMBERS = ["pos", "patients", "ddg", "sd", "volume", "pd4", "pd55", "dsd", "dss"];
+
+    DB.forEach(function (m) {
+      for (var key in m) {
+        if (typeof m[key] === "string") {
+          m[key] = m[key].trim();
+          if (MISSING.indexOf(m[key]) > -1) { m[key] = null; }
+        }
+      }
+      NUMBERS.forEach(function (key) {
+        if (m[key] != null) { m[key] = Number(m[key]); }
+      });
+    });
+    
+    var ANCHOR = "Y220C";
+    var ANCHOR_CASES = 125000;
+
+    var anchorRow = DB.find(function (m) { return m.mutation === ANCHOR; });
+    var perPatient = ANCHOR_CASES / anchorRow.patients;
+
+    DB.forEach(function (m) {
+      m.cases = Math.round(m.patients * perPatient / 100) * 100;
+    });
+
+    var box = document.getElementById("q");
+    var out = document.getElementById("result");
+
+    var AA = {A:"alanine",R:"arginine",N:"asparagine",D:"aspartate",C:"cysteine",Q:"glutamine",
+              E:"glutamate",G:"glycine",H:"histidine",I:"isoleucine",L:"leucine",K:"lysine",
+              M:"methionine",F:"phenylalanine",P:"proline",S:"serine",T:"threonine",
+              W:"tryptophan",Y:"tyrosine",V:"valine"};
+
+      function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) { e.className = cls; }
+      if (text != null) { e.textContent = text; }
+      return e;
+    }
+
+      function statBox(label, value, compare, missing) {
+      var box = el("div", "stat");
+      box.appendChild(el("p", "label", label));
+      box.appendChild(el("p", value == null ? "value none" : "value", value == null ? missing : value));
+      if (compare) { box.appendChild(el("p", "label", compare)); }
+      return box;
+    }
+    function show(m) {
+      out.replaceChildren();
+
+      var head = el("div", "mut-head");
+      head.appendChild(el("h2", null, m.mutation));
+      head.appendChild(el("div", "sub", AA[m.mutation[0]] + " to " + AA[m.mutation.slice(-1)] +
+                                        " at position " + m.pos));
+      var tags = el("div", "tags");
+      if (m.mutation === ANCHOR) { tags.appendChild(el("span", "tag bench", "Benchmark: rezatapopt target")); }
+      if (m.pocket === "Y") { tags.appendChild(el("span", "tag pocket", "Opens a pocket")); }
+      if (m.dna === "Y") { tags.appendChild(el("span", "tag dna", "Affects DNA binding")); }
+      head.appendChild(tags);
+      out.appendChild(head);
+      var stats = el("div", "stats");
+      stats.appendChild(statBox("Patients a year", m.cases.toLocaleString("en-US"),
+        m.mutation === ANCHOR ? null
+                              : (Math.round(10 * m.cases / anchorRow.cases) / 10) + "\u00d7 " + ANCHOR));
+      stats.appendChild(statBox("Stability cost (\u0394\u0394G)",
+        m.ddg.toFixed(2) + " \u00b1 " + m.sd.toFixed(3), m.effect));
+      stats.appendChild(statBox("Pocket volume",
+        m.pocket === "Y" ? m.volume.toFixed(0) + " \u00c5\u00b3" : null, null, "No pocket found"));
+      stats.appendChild(statBox("DoGSite drug score",
+        m.dsd == null ? null : m.dsd.toFixed(2),
+        m.dsd == null ? null : (m.mutation === ANCHOR ? null
+          : (m.dsd >= anchorRow.dsd ? "at or above " : "below ") + ANCHOR + " (" + anchorRow.dsd.toFixed(2) + ")"),
+        m.pocket === "Y" ? "Pocket not yet scored" : "No pocket to score"));
+      out.appendChild(stats);
+
+      if (m.pocket === "Y") {
+        var p4 = el("section", "panel");
+        p4.appendChild(el("h3", null, "How druggable does the pocket look?"));
+        var grid = el("div", "bars");
+        [["PockDrug, 4 \u00c5 cutoff", m.pd4], ["PockDrug, 5.5 \u00c5 cutoff", m.pd55],
+         ["DoGSite drug score", m.dsd], ["DoGSite simple score", m.dss]].forEach(function (r) {
+          grid.appendChild(el("div", "name", r[0]));
+          if (r[1] == null) {
+                grid.appendChild(el("div", "track"));
+                grid.appendChild(el("div", "num", "not scored"));
+              } else {
+                grid.appendChild(bar(r[1], 1, "#2f6a94"));
+                grid.appendChild(el("div", "num", r[1].toFixed(2)));
+              }
+            });
+            p4.appendChild(grid);
+            p4.appendChild(el("p", "note", "Scores run from 0 to 1; higher means a pocket more likely to bind a drug."));
+            out.appendChild(p4);
+
+          if (m.mutation !== ANCHOR) {
+            var p5 = el("section", "panel");
+            p5.appendChild(el("h3", null, "Side by side with " + ANCHOR));
+            var table = el("table", "cmp");
+            var thead = el("thead"), hrow = el("tr");
+            ["", m.mutation, ANCHOR].forEach(function (h) { hrow.appendChild(el("th", null, h)); });
+            thead.appendChild(hrow);
+            table.appendChild(thead);
+            var tbody = el("tbody");
+          [["Patients a year", "cases", 0], ["Stability cost (\u0394\u0394G)", "ddg", 2],
+           ["Pocket volume", "volume", 0], ["PockDrug, 4 \u00c5", "pd4", 2],
+           ["PockDrug, 5.5 \u00c5", "pd55", 2], ["DoGSite drug score", "dsd", 2],
+           ["DoGSite simple score", "dss", 2]].forEach(function (r) {
+            var row = el("tr");
+            row.appendChild(el("td", null, r[0]));
+            var mine = m[r[1]], theirs = anchorRow[r[1]];
+            var cellMine = el("td", null, mine == null ? "\u2014"
+              : (r[2] ? mine.toFixed(r[2]) : mine.toLocaleString("en-US")));
+            if (mine != null && theirs != null && mine > theirs && r[1] !== "ddg") {
+              cellMine.className = "better";
+            }
+            row.appendChild(cellMine);
+            row.appendChild(el("td", null, theirs == null ? "\u2014"
+              : (r[2] ? theirs.toFixed(r[2]) : theirs.toLocaleString("en-US"))));
+            tbody.appendChild(row);
+          });
+          table.appendChild(tbody);
+          p5.appendChild(table);
+          p5.appendChild(el("p", "note", "Highlighted figures are higher than " + ANCHOR +
+            ", the only p53 mutation with a drug in clinical trials."));
+          out.appendChild(p5);
+        }
+      }
+
+      var cancers = m.cancers || {};
+      var names = Object.keys(cancers).sort(function (a, b) { return cancers[b] - cancers[a]; });
+      if (names.length) {
+        var p6 = el("section", "panel");
+        p6.appendChild(el("h3", null, "Where these patients are"));
+        var g6 = el("div", "bars");
+        var top = cancers[names[0]];
+        names.slice(0, 8).forEach(function (name) {
+            g6.appendChild(el("div", "name", name));
+            g6.appendChild(bar(cancers[name], top, "#17323f"));
+            g6.appendChild(el("div", "num",
+              (Math.round(cancers[name] * perPatient / 100) * 100).toLocaleString("en-US") + "/yr"));
+          });
+          p6.appendChild(g6);
+          if (names.length > 8) {
+            p6.appendChild(el("p", "note", "Also found in " + names.slice(8).join(", ") + "."));
+          }
+          out.appendChild(p6);
+        }
+
+      if (location.hash.slice(1) !== m.mutation) { location.hash = m.mutation; }
+      document.title = m.mutation + " \u2014 p53 pocket browser";
+    }
+
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.getElementById("ruler");
+    var BASE = 120;
+    var maxPatients = Math.max.apply(null, DB.map(function (m) { return m.patients; }));
+    var body = document.getElementById("rows");
+
+    function x(pos) {
+      return (pos - 100) / (300 - 100) * 980 + 10;
+    }
+    function svgEl(tag, attrs) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) { e.setAttribute(k, attrs[k]); }
+      return e;
+    }
+    function colour(m) {
+      return m.pocket === "Y" ? "#f3c568" : (m.dna === "Y" ? "#e59aa2" : "#8fa9b8");
+    }
+    function drawRuler() {
+      svg.appendChild(svgEl("line", {x1: 0, x2: 1000, y1: BASE, y2: BASE, stroke: "#45697c"}));
+      for (var p = 100; p <= 300; p += 25) {
+        svg.appendChild(svgEl("line", {x1: x(p), x2: x(p), y1: BASE, y2: BASE + 7, stroke: "#45697c"}));
+        var label = svgEl("text", {x: x(p), y: BASE + 20, fill: "#8fb0c0",
+                                   "font-size": 13, "text-anchor": "middle"});
+        label.textContent = p;
+        svg.appendChild(label);
+      }
+      var groups = {};
+      DB.forEach(function (m) {
+        if (!groups[m.pos]) { groups[m.pos] = []; }
+        groups[m.pos].push(m);
+      });
+      Object.keys(groups).forEach(function (pos) {
+        var group = groups[pos];
+        group.sort(function (a, b) { return b.patients - a.patients; });
+
+        group.forEach(function (m, i) {
+          var cx = x(Number(pos)) + (i - (group.length - 1) / 2) * 8;
+          var height = 10 + 100 * Math.sqrt(m.patients / maxPatients);
+          svg.appendChild(svgEl("line", {x1: cx, x2: cx, y1: BASE, y2: BASE - height,
+                                         stroke: colour(m), "stroke-width": 2}));
+          var dot = svgEl("circle", {cx: cx, cy: BASE - height, r: 5, fill: colour(m)});
+
+          dot.addEventListener("click", function () { show(m); });
+          var tip = svgEl("title", {});
+          tip.textContent = m.mutation + ": " + m.cases.toLocaleString("en-US") + " patients a year";
+          dot.appendChild(tip);
+          svg.appendChild(dot);
+          });
+      });
+    }
+    drawRuler();
+
+    function bar(value, max, colour) {
+      var track = document.createElement("div");
+      track.className = "track";
+      var fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.width = (100 * value / max) + "%";
+      fill.style.background = colour;
+      track.appendChild(fill);
+      return track;
+    }
+
+    function cell(tr, content) {
+      var td = document.createElement("td");
+      if (typeof content === "string" || typeof content === "number") {
+        td.textContent = content;
+      } else {
+        td.appendChild(content);
+      }
+      tr.appendChild(td);
+      return td;
+    }
+
+    function drawTable() {
+      body.replaceChildren();
+      DB.forEach(function (m) {
+        var tr = document.createElement("tr");
+
+        cell(tr, m.mutation);
+        cell(tr, m.cases.toLocaleString("en-US"));
+        cell(tr, m.ddg);
+        cell(tr, m.volume == null ? "\u2014" : m.volume);
+
+        if (m.dsd == null) {
+          cell(tr, "\u2014");
+        } else {
+          var td = cell(tr, bar(m.dsd, 1, m.pocket === "Y" ? "#8a5a00" : "#8fa9b8"));
+          td.title = m.dsd;
+        }
+
+        tr.addEventListener("click", function () { show(m); });
+        body.appendChild(tr);
+      });
+    }
+    var sortKey = "cases";
+    var sortDir = -1;
+
+    document.querySelectorAll("#all th").forEach(function (th) {
+      th.addEventListener("click", function () {
+        var key = th.dataset.key;
+        if (key === sortKey) {
+          sortDir = -sortDir;
+        } else {
+          sortKey = key;
+          sortDir = (key === "mutation") ? 1 : -1;
+        }
+
+    DB.sort(function (a, b) {
+          var x = a[sortKey];
+          var y = b[sortKey];
+          if (x == null && y == null) { return 0; }
+          if (x == null) { return 1; }
+          if (y == null) { return -1; }
+          if (typeof x === "string") { return sortDir * x.localeCompare(y); }
+          return sortDir * (x - y);
+        });
+
+        drawTable();
+      });
+    });
+
+    drawTable();
+
+    var byName = {};
+    DB.forEach(function (m) { byName[m.mutation] = m; });
+    var LIMIT = 20
+
+    function score(m, term) {
+      var name = m.mutation.toLowerCase();
+      if (name === term) { return 0; }
+      if (name.indexOf(term) === 0) { return 1; }
+      if (String(m.pos) === term) { return 2; }
+      if (name.indexOf(term) > -1) { return 3; }
+      if (String(m.pos).indexOf(term) === 0) { return 4; }
+      if (term.length >= 3) {
+        var cancers = m.cancers || {};
+        for (var c in cancers) {
+          if (c.toLowerCase().indexOf(term) > -1) { return 5; }
+        }
+      }
+      var ref = AA[m.mutation[0]], alt = AA[m.mutation.slice(-1)];
+      if (ref.indexOf(term) === 0 || alt.indexOf(term) === 0) { return 6; }
+      return -1;
+    }
+    
+    function matches(text) {
+      var term = text.trim().toLowerCase();
+      if (!term) { return []; }
+      return DB.map(function (m) { return { m: m, s: score(m, term) }; })
+               .filter(function (r) { return r.s >= 0; })
+               .sort(function (a, b) { return a.s - b.s || b.m.cases - a.m.cases; })
+               .slice(0, LIMIT)
+               .map(function (r) { return r.m; });
+    }
+
+    var sug = document.getElementById("sug");
+    var cursor = -1;
+
+    function closeSug() {
+      sug.dataset.open = "0";
+      box.setAttribute("aria-expanded", "false");
+      cursor = -1;
+    }
+
+    function pick(m) {
+      box.value = "";
+      closeSug();
+      show(m);
+    }
+
+    function renderSug() {
+      var list = matches(box.value);
+      sug.replaceChildren();
+
+      if (!list.length) {
+        if (box.value.trim()) {
+          var none = el("button");
+          none.disabled = true;
+          none.appendChild(el("span", null, "Nothing matches \u201c" + box.value.trim() +
+            "\u201d. Try a name like Y220C, a position like 220, an amino acid, or a cancer type."));
+          sug.appendChild(none);
+          sug.dataset.open = "1";
+          box.setAttribute("aria-expanded", "true");
+        } else {
+          closeSug();
+        }
+        return;
+      }
+      list.forEach(function (m) {
+        var b = el("button");
+        b.type = "button";
+        b.setAttribute("role", "option");
+        b.appendChild(el("b", null, m.mutation));
+        b.appendChild(el("span", null, (m.pocket === "Y" ? "opens a pocket \u00b7 " : "") +
+          m.cases.toLocaleString("en-US") + " patients a year"));
+        b.addEventListener("mousedown", function (e) { e.preventDefault(); pick(m); });
+        sug.appendChild(b);
+      });
+
+      sug.dataset.open = "1";
+      box.setAttribute("aria-expanded", "true");
+      cursor = -1;
+    }
+    box.addEventListener("input", renderSug);
+    box.addEventListener("focus", function () { if (box.value.trim()) { renderSug(); } });
+    box.addEventListener("blur", function () { setTimeout(closeSug, 120); });
+
+    box.addEventListener("keydown", function (e) {
+      var opts = sug.querySelectorAll("button:not([disabled])");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!opts.length) { return; }
+        e.preventDefault();
+        cursor = (cursor + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+        opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === cursor ? "true" : "false"); });
+        opts[cursor].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (cursor > -1 && opts[cursor]) {
+          opts[cursor].dispatchEvent(new MouseEvent("mousedown"));
+        } else {
+          var list = matches(box.value);
+          if (list.length) { pick(list[0]); }
+        }
+      } else if (e.key === "Escape") {
+        closeSug();
+      }
+    });
+
+    window.addEventListener("hashchange", function () {
+      var name = decodeURIComponent(location.hash.slice(1));
+      if (byName[name]) { show(byName[name]); }
+    });
+
+    var pocketCount = DB.filter(function (m) { return m.pocket === "Y"; }).length;
+    document.getElementById("methods").textContent =
+      DB.length + " mutations, each carried by more than 10 patients in the dataset; " +
+      pocketCount + " of them open a pocket. Patients a year are scaled from the dataset counts so that " +
+      ANCHOR + " equals " + ANCHOR_CASES.toLocaleString("en-US") +
+      ", the published estimate for it, which makes every figure here order-of-magnitude.";
+
+    var startName = decodeURIComponent(location.hash.slice(1));
+    if (byName[startName]) { show(byName[startName]); }
+  </script>
+
+<footer>
+  <p id="methods"></p>
+  <p>Built by Lynn Ha, Tesla STEM High School.
+    
+    Patient counts come from the TCGA PanCancer Atlas. Stability is a FoldX prediction averaged over five runs.
+    Pockets are detected on modelled mutant structures and scored with PockDrug and DoGSiteScorer. 
+  </p>
+</footer>
+
+</div>
+</body>
+</html>
